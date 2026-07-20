@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ingeniería en Informática</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080f18;
+    --bg-grid:rgba(120,180,255,0.05);
+    --panel:#0e1c2c;
+    --panel-border:#1c334a;
+    --ink:#e8eef4;
+    --muted:#7c93a8;
+    --muted-2:#41586f;
+    --cyan:#4fd1c5;
+    --cyan-glow:rgba(79,209,197,0.45);
+    --cyan-dim:rgba(79,209,197,0.13);
+    --amber:#f2b84b;
+    --amber-glow:rgba(242,184,75,0.35);
+    --amber-dim:rgba(242,184,75,0.13);
+    --magenta:#ff5ed6;
+    --magenta-glow:rgba(255,94,214,0.5);
+    --line-idle:#2a3f56;
+    --danger:#e2665a;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      repeating-linear-gradient(0deg, var(--bg-grid) 0px, var(--bg-grid) 1px, transparent 1px, transparent 34px),
+      repeating-linear-gradient(90deg, var(--bg-grid) 0px, var(--bg-grid) 1px, transparent 1px, transparent 34px),
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(79,209,197,0.08), transparent),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+  }
+  header{
+    padding:28px 32px 18px;
+    border-bottom:1px solid var(--panel-border);
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+  }
+  .brand{display:flex; flex-direction:column; gap:6px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--cyan);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:28px;
+    font-weight:700;
+    margin:0;
+    letter-spacing:-0.01em;
+    background:linear-gradient(90deg, var(--ink) 40%, var(--cyan) 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .subtitle{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .panel-right{display:flex; flex-direction:column; align-items:flex-end; gap:10px;}
+  .progress-row{display:flex; align-items:center; gap:10px;}
+  .progress-stats{display:flex; flex-direction:column; align-items:flex-end; gap:2px;}
+  .progress-label{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink);}
+  .progress-sub{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted);}
+  .progress-track{
+    width:160px; height:6px; background:var(--panel-border); border-radius:3px; overflow:hidden;
+  }
+  .progress-fill{height:100%; background:linear-gradient(90deg, var(--cyan), var(--magenta)); width:0%; transition:width .4s ease; box-shadow:0 0 8px var(--cyan-glow);}
+
+  button#reset{
+    position:relative;
+    background:none; border:1px solid var(--panel-border); color:var(--muted);
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.06em;
+    padding:7px 12px; border-radius:6px; cursor:pointer; text-transform:uppercase;
+    transition:border-color .2s, color .2s, background .2s;
+  }
+  button#reset:hover{border-color:var(--danger); color:var(--danger);}
+  button#reset.confirmando{border-color:var(--danger); color:#fff; background:rgba(226,102,90,0.18);}
+
+  .legend{
+    display:flex; gap:18px; padding:14px 32px; flex-wrap:wrap;
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted);
+    border-bottom:1px solid var(--panel-border);
+    align-items:center;
+  }
+  .legend-item{display:flex; align-items:center; gap:7px;}
+  .swatch{width:11px; height:11px; border-radius:3px; display:inline-block; flex:none;}
+  .sw-pendiente{border:1.5px solid var(--muted-2); background:transparent;}
+  .sw-cursando{background:var(--amber); box-shadow:0 0 6px var(--amber);}
+  .sw-aprobada{background:var(--cyan); box-shadow:0 0 6px var(--cyan-glow);}
+  .sw-bloqueada{border:1.5px dashed var(--muted-2); background:transparent; opacity:.6;}
+  .legend-sep{width:1px; height:14px; background:var(--panel-border);}
+  .swatch-line{width:16px; height:2px; display:inline-block;}
+  .sl-requiere{background:var(--cyan); box-shadow:0 0 6px var(--cyan-glow);}
+  .sl-desbloquea{background:var(--magenta); box-shadow:0 0 6px var(--magenta-glow);}
+
+  .scroll-hint{
+    display:none; padding:8px 32px 0; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted-2);
+  }
+  @media (max-width:760px){ .scroll-hint{display:block;} }
+
+  /* ---------- Grid principal (años 1 a 5) ---------- */
+  #map-wrapper{
+    position:relative;
+    overflow-x:auto;
+    padding:36px 32px 40px;
+  }
+  #map-inner{ position:relative; display:inline-flex; gap:56px; }
+  svg#lines{ position:absolute; top:0; left:0; pointer-events:none; overflow:visible; }
+
+  .anio-bloque{ display:flex; flex-direction:column; }
+  .anio-header{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.14em;
+    color:var(--ink); text-transform:uppercase; font-weight:600;
+    padding-bottom:10px; margin-bottom:16px; border-bottom:1px solid var(--panel-border);
+    display:flex; align-items:center; gap:8px;
+  }
+  .anio-header::before{
+    content:''; width:6px; height:6px; background:var(--cyan); box-shadow:0 0 6px var(--cyan-glow);
+    display:inline-block; border-radius:1px;
+  }
+  .cuatris-row{ display:flex; gap:22px; }
+  .cuatri-col{ display:flex; flex-direction:column; min-width:188px; }
+  .cuatri-label{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.08em;
+    color:var(--muted-2); text-transform:uppercase; margin-bottom:12px;
+  }
+
+  /* ---------- Tarjeta de materia (base) ---------- */
+  .materia{
+    position:relative;
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:8px;
+    padding:12px 14px 14px;
+    margin-bottom:16px;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease, opacity .2s ease, border-color .2s ease, background .2s ease;
+  }
+  .materia::before, .materia::after{
+    content:''; position:absolute; width:9px; height:9px; border-color:var(--muted-2); opacity:.5;
+  }
+  .materia::before{ top:-1px; left:-1px; border-top:1.5px solid; border-left:1.5px solid; }
+  .materia::after{ bottom:-1px; right:-1px; border-bottom:1.5px solid; border-right:1.5px solid; }
+  .materia:hover{ transform:translateY(-2px); box-shadow:0 6px 18px rgba(0,0,0,0.4); }
+
+  .materia .tag{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--muted);
+    letter-spacing:0.05em;
+  }
+  .materia .nombre{
+    font-family:'Inter', sans-serif; font-size:13.5px; font-weight:500;
+    margin-top:6px; line-height:1.3; padding-right:20px;
+  }
+
+  /* indicador de estado: circulito hueco (pendiente) / punto ambar pulsante (cursando) /
+     badge grande con check (aprobada) */
+  .materia .estado-dot{
+    position:absolute; top:10px; right:10px; width:11px; height:11px; border-radius:50%;
+    border:1.5px solid var(--muted-2);
+    display:flex; align-items:center; justify-content:center;
+    transition:all .2s ease;
+  }
+  .materia .estado-dot::before{ content:''; font-size:11px; line-height:1; color:#06211d; font-weight:800; }
+  .materia[data-estado="cursando"] .estado-dot{
+    background:var(--amber); border-color:var(--amber); box-shadow:0 0 8px var(--amber);
+    animation:pulso 1.8s ease-in-out infinite;
+  }
+  .materia[data-estado="aprobada"] .estado-dot{
+    width:22px; height:22px; top:9px; right:9px;
+    background:linear-gradient(135deg, #7fe9de, var(--cyan));
+    border:1.5px solid #d8fbf6;
+    box-shadow:0 0 4px #fff, 0 0 16px var(--cyan-glow);
+  }
+  .materia[data-estado="aprobada"] .estado-dot::before{ content:'✓'; font-size:13px; }
+
+  @keyframes pulso{ 0%,100%{ opacity:1; } 50%{ opacity:.45; } }
+
+  .materia[data-estado="cursando"]{ border-color:rgba(242,184,75,0.4); background:linear-gradient(180deg, var(--amber-dim), var(--panel) 70%); }
+
+  /* estado APROBADA: notoriamente más impactante que un borde fino */
+  .materia[data-estado="aprobada"]{
+    border:2px solid var(--cyan);
+    background:linear-gradient(160deg, rgba(79,209,197,0.30), rgba(79,209,197,0.05) 75%);
+    box-shadow:0 0 0 1px rgba(79,209,197,0.25), 0 0 26px rgba(79,209,197,0.22);
+  }
+  .materia[data-estado="aprobada"] .nombre{ color:#eafffb; font-weight:600; }
+
+  .materia.bloqueada{ opacity:.38; cursor:not-allowed; border-style:dashed; }
+  .materia.bloqueada:hover{ transform:none; box-shadow:none; }
+  .materia.bloqueada .nombre::after{ content:'🔒'; position:absolute; bottom:9px; right:11px; font-size:10px; opacity:.7; }
+
+  .materia.resaltada{ box-shadow:0 0 0 1.5px #fff, 0 0 14px rgba(255,255,255,0.25); z-index:2; }
+  .materia.resaltada-requisito{ box-shadow:0 0 0 1.5px var(--cyan), 0 0 14px var(--cyan-glow); z-index:2; }
+  .materia.resaltada-desbloquea{ box-shadow:0 0 0 1.5px var(--magenta), 0 0 14px var(--magenta-glow); z-index:2; }
+  .materia.atenuada{ opacity:.18; }
+
+  /* materias fijadas por equivalencia: no se pueden tocar */
+  .materia.materia-inmutable{ cursor:default; }
+  .materia.materia-inmutable:hover{ transform:none; box-shadow:0 0 0 1px rgba(79,209,197,0.25), 0 0 26px rgba(79,209,197,0.22); }
+  .pill{
+    display:inline-block; margin-top:8px; font-family:'IBM Plex Mono', monospace; font-size:9px;
+    letter-spacing:.05em; text-transform:uppercase; padding:2px 7px; border-radius:10px;
+    border:1px solid var(--muted-2); color:var(--muted);
+  }
+  .pill-equivalencia{ border-color:var(--cyan); color:var(--cyan); }
+  .pill-autorizacion{ border-color:var(--amber); color:var(--amber); }
+
+  /* ---------- Separador visual entre el plan y lo "fuera de plan" ---------- */
+  .separador{
+    display:flex; align-items:center; gap:14px; margin:8px 32px 34px;
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.14em;
+    color:var(--muted-2); text-transform:uppercase;
+  }
+  .separador::before, .separador::after{
+    content:''; flex:1; height:1px;
+    background:repeating-linear-gradient(90deg, var(--panel-border) 0 6px, transparent 6px 12px);
+  }
+
+  /* ---------- Zona Trabajo Final de Grado ---------- */
+  .tfg-zona{ display:flex; flex-direction:column; align-items:center; gap:14px; margin:0 32px 50px; }
+  .zona-label{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--amber);
+  }
+  .materia-tfg{
+    min-width:280px; max-width:360px;
+    padding:22px 26px 24px;
+    border-width:2px; border-color:var(--amber);
+    box-shadow:0 0 0 1px rgba(242,184,75,0.2), 0 0 30px rgba(242,184,75,0.16);
+    text-align:center;
+  }
+  .materia-tfg .tag{ display:none; }
+  .materia-tfg .nombre{ font-size:17px; font-weight:600; padding-right:0; margin-top:2px; }
+  .materia-tfg .estado-dot{ top:14px; right:14px; }
+  .materia-tfg .pill-autorizacion{ margin-top:12px; }
+
+  /* ---------- Zona Inglés (fuera del plan, horizontal) ---------- */
+  .ingles-zona{ margin:0 32px 60px; }
+  .ingles-zona .zona-label{ color:var(--cyan); display:block; margin-bottom:14px; }
+  #ingles-wrapper{ position:relative; max-width:860px; }
+  #ingles-row{ position:relative; display:flex; gap:20px; flex-wrap:wrap; }
+  #ingles-row .materia{ flex:1 1 190px; margin-bottom:0; }
+  svg#ingles-lines{ position:absolute; top:0; left:0; pointer-events:none; overflow:visible; }
+
+  @media (prefers-reduced-motion: reduce){
+    .materia, .progress-fill, .estado-dot{ transition:none; animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="eyebrow">Mapa de correlatividades</span>
+    <h1>Ingeniería en Informática</h1>
+    <span class="subtitle">Click en una materia para cambiar su estado</span>
+  </div>
+  <div class="panel-right">
+    <div class="progress-row">
+      <div class="progress-stats">
+        <span class="progress-label" id="progress-label">0 / 0 aprobadas</span>
+        <span class="progress-sub" id="progress-sub">0% completado · 100% restante</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+    <button id="reset">Reiniciar progreso</button>
+  </div>
+</header>
+
+<div class="legend">
+  <span class="legend-item"><span class="swatch sw-pendiente"></span>Pendiente</span>
+  <span class="legend-item"><span class="swatch sw-cursando"></span>Cursando</span>
+  <span class="legend-item"><span class="swatch sw-aprobada"></span>Aprobada</span>
+  <span class="legend-item"><span class="swatch sw-bloqueada"></span>Bloqueada</span>
+  <span class="legend-sep"></span>
+  <span class="legend-item"><span class="swatch-line sl-requiere"></span>Requiere (al pasar el mouse)</span>
+  <span class="legend-item"><span class="swatch-line sl-desbloquea"></span>Desbloquea (al pasar el mouse)</span>
+</div>
+<div class="scroll-hint">Deslizá hacia los costados para ver todos los años →</div>
+
+<div id="map-wrapper">
+  <svg id="lines"></svg>
+  <div id="map-inner"></div>
+</div>
+
+<div class="separador"><span>Fuera del plan regular</span></div>
+
+<div class="tfg-zona">
+  <span class="zona-label">🎓 Objetivo final</span>
+  <div id="tfg-slot"></div>
+</div>
+
+<div class="ingles-zona">
+  <span class="zona-label">Inglés</span>
+  <div id="ingles-wrapper">
+    <svg id="ingles-lines"></svg>
+    <div id="ingles-row"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   1) EDITÁ ACÁ TUS MATERIAS
+   ----------------------------------------------------------------------------
+     id            -> identificador único, sin espacios (ej: 'a1m1')
+     nombre        -> nombre a mostrar
+     anio          -> número de año. El año 6 se muestra aparte, como "Inglés"
+     cuatrimestre  -> 1 o 2 (sub-columna dentro del año)
+     correlativas  -> ids que hay que tener APROBADOS para desbloquear esta
+
+   TFG_ID más abajo define cuál materia se muestra como la tarjeta especial
+   de "objetivo final" (Trabajo Final de Grado / Tesis).
+   ANIO_INGLES define qué año se muestra aparte, en fila horizontal.
+   ============================================================================ */
+
+const TFG_ID = 'a5m10';
+const ANIO_INGLES = 6;
+
+const MATERIAS = [
+  // ---- Año 1 ----
+  { id:'a1m1',  nombre:'Analisis Matematico I',  anio:1, cuatrimestre:1, correlativas:[] },
+  { id:'a1m12', nombre:'Sistemas Digitales I',  anio:1, cuatrimestre:1, correlativas:[] },
+  { id:'a1m3',  nombre:'Sistemas y Metodos',  anio:1, cuatrimestre:1, correlativas:[] },
+  { id:'a1m5',  nombre:'Derecho Aplicado a la Informatica',  anio:1, cuatrimestre:1, correlativas:[] },
+  { id:'a1m7',  nombre:'Introduccion a la Programacion',  anio:1, cuatrimestre:1, correlativas:[] },
+  { id:'a1m9',  nombre:'Cultural',  anio:1, cuatrimestre:1, correlativas:[] },
+  { id:'a1m2',  nombre:'Analisis Matematico II',  anio:1, cuatrimestre:2, correlativas:['a1m1'] },
+  { id:'a1m4',  nombre:'Algebra',  anio:1, cuatrimestre:2, correlativas:[] },
+  { id:'a1m6',  nombre:'Arquitectura de Computadores',  anio:1, cuatrimestre:2, correlativas:['a1m12'] },
+  { id:'a1m8',  nombre:'Base de Datos',  anio:1, cuatrimestre:2, correlativas:[] },
+  { id:'a1m10', nombre:'Estructura de Datos y Alg', anio:1, cuatrimestre:2, correlativas:['a1m7'] },
+
+  // ---- Año 2 ----
+  { id:'a2m1',  nombre:'Introduccion a las Comunicaciones',  anio:2, cuatrimestre:1, correlativas:['a1m1'] },
+  { id:'a2m3',  nombre:'Electiva',  anio:2, cuatrimestre:1, correlativas:[] },
+  { id:'a2m5',  nombre:'Sistemas Operativos',  anio:2, cuatrimestre:1, correlativas:['a1m6'] },
+  { id:'a2m7',  nombre:'Introduccion a la Ing de Software',  anio:2, cuatrimestre:1, correlativas:['a1m7'] },
+  { id:'a2m9',  nombre:'Laboratorio I',  anio:2, cuatrimestre:1, correlativas:['a1m7'] },
+  { id:'a2m2',  nombre:'Probabilidad y Estadistica',  anio:2, cuatrimestre:2, correlativas:['a1m2'] },
+  { id:'a2m4',  nombre:'Computacion Aplicada',  anio:2, cuatrimestre:2, correlativas:[] },
+  { id:'a2m6',  nombre:'Analisis de Sistemas',  anio:2, cuatrimestre:2, correlativas:['a2m10', 'a2m7'] },
+  { id:'a2m8',  nombre:'Laboratorio II',  anio:2, cuatrimestre:2, correlativas:['a1m8', 'a1m7'] },
+  { id:'a2m10', nombre:'Algebra Lineal', anio:2, cuatrimestre:2, correlativas:['a1m4'] },
+
+  // ---- Año 3 ----
+  { id:'a3m1',  nombre:'Diseño de Sistemas',  anio:3, cuatrimestre:1, correlativas:['a2m6','a2m2'] },
+  { id:'a3m3',  nombre:'Laboratorio III',  anio:3, cuatrimestre:1, correlativas:['a2m5', 'a1m10', 'a2m4'] },
+  { id:'a3m5',  nombre:'Laboratorio IV',  anio:3, cuatrimestre:1, correlativas:['a1m8'] },
+  { id:'a3m7',  nombre:'Auditoria de Sistemas',  anio:3, cuatrimestre:1, correlativas:['a2m6'] },
+  { id:'a3m9',  nombre:'Fisica I',  anio:3, cuatrimestre:1, correlativas:['a1m1'] },
+  { id:'a3m2',  nombre:'Testing y QA',  anio:3, cuatrimestre:2, correlativas:['a2m7'] },
+  { id:'a3m4',  nombre:'Analisis Matematico IIIa',  anio:3, cuatrimestre:2, correlativas:['a1m2'] },
+  { id:'a3m6',  nombre:'Fundamentos de Econ y Finanzas',  anio:3, cuatrimestre:2, correlativas:['a1m1'] },
+  { id:'a3m8',  nombre:'Seguridad en Redes',  anio:3, cuatrimestre:2, correlativas:['a2m1'] },
+  { id:'a3m10', nombre:'Electiva', anio:3, cuatrimestre:2, correlativas:[] },
+
+  // ---- Año 4 ----
+  { id:'a4m1',  nombre:'Calculo Numerico',  anio:4, cuatrimestre:1, correlativas:['a3m4'] },
+  { id:'a4m3',  nombre:'Lenguajes formales y Automatas',  anio:4, cuatrimestre:1, correlativas:['a2m10'] },
+  { id:'a4m5',  nombre:'Laboratorio V',  anio:4, cuatrimestre:1, correlativas:['a2m1'] },
+  { id:'a4m7',  nombre:'Higiene, seguridad y ecologia',  anio:4, cuatrimestre:1, correlativas:[] },
+  { id:'a4m9',  nombre:'Administracion de Proyectos',  anio:4, cuatrimestre:1, correlativas:['a2m6'] },
+  { id:'a4m2',  nombre:'El Profesional de TI',  anio:4, cuatrimestre:2, correlativas:['a4m9'] },
+  { id:'a4m4',  nombre:'Proyecto de Investigacion I',  anio:4, cuatrimestre:2, correlativas:['a2m9', 'a3m5', 'a2m6'] },
+  { id:'a4m6',  nombre:'Analisis de la Informacion',  anio:4, cuatrimestre:2, correlativas:['a1m8'] },
+  { id:'a4m8',  nombre:'Fisica IIb',  anio:4, cuatrimestre:2, correlativas:['a3m9', 'a1m2'] },
+  { id:'a4m10', nombre:'Planeamiento Estrategico', anio:4, cuatrimestre:2, correlativas:['a4m9'] },
+
+  // ---- Año 5 ----
+  { id:'a5m1',  nombre:'Inteligencia Artificial',  anio:5, cuatrimestre:1, correlativas:['a1m2', 'a2m9'] },
+  { id:'a5m3',  nombre:'Electiva',  anio:5, cuatrimestre:1, correlativas:[] },
+  { id:'a5m5',  nombre:'Electiva',  anio:5, cuatrimestre:1, correlativas:[] },
+  { id:'a5m7',  nombre:'Org, gestion y Entrepreneurship',  anio:5, cuatrimestre:1, correlativas:['a3m6'] },
+  { id:'a5m9',  nombre:'Practica Prof Supervisada',  anio:5, cuatrimestre:1, correlativas:['a4m9', 'a3m1', 'a3m5'] },
+  { id:'a5m2',  nombre:'Modelos y Simulacion',  anio:5, cuatrimestre:2, correlativas:['a2m2', 'a1m2'] },
+  { id:'a5m4',  nombre:'Teoria de la Informacion',  anio:5, cuatrimestre:2, correlativas:['a2m1', 'a2m2'] },
+  { id:'a5m6',  nombre:'Electiva',  anio:5, cuatrimestre:2, correlativas:[] },
+  { id:'a5m8',  nombre:'Electiva',  anio:5, cuatrimestre:2, correlativas:[] },
+  { id:'a5m10', nombre:'Trabajo Final de Grado', anio:5, cuatrimestre:2, correlativas:[] },
+
+  // ---- Inglés (se muestra aparte, ver ANIO_INGLES) ----
+  { id:'a6m1',  nombre:'Ingles I',  anio:6, cuatrimestre:1, correlativas:[] },
+  { id:'a6m2',  nombre:'Ingles II',  anio:6, cuatrimestre:2, correlativas:['a6m1'] },
+  { id:'a6m3',  nombre:'Ingles III',  anio:6, cuatrimestre:1, correlativas:['a6m2'] },
+  { id:'a6m4',  nombre:'Ingles IV',  anio:6, cuatrimestre:2, correlativas:['a6m3'] },
+];
+
+/* ============================================================================
+   2) DE ACÁ PARA ABAJO ES LA LÓGICA. NO HACE FALTA TOCAR NADA.
+   ============================================================================ */
+
+const STORAGE_KEY = 'estados-materias';
+const byId = Object.fromEntries(MATERIAS.map(m => [m.id, m]));
+
+// Materias dadas por equivalencia: quedan SIEMPRE en "aprobada" y no se
+// pueden tocar por click (así un click accidental no te hace perder la
+// materia y re-bloquear todo lo que depende de ella). El resto del plan
+// sigue calculando su desbloqueo normalmente contra estas + sus propias
+// correlativas — si algo necesita, por ejemplo, Testing y QA + Analisis
+// Matematico II, y solo tenés la primera, sigue bloqueada.
+const MATERIAS_INMUTABLES = [
+  'a1m1',  // Analisis Matematico I
+  'a1m7',  // Introduccion a la Programacion
+  'a3m2',  // Testing y QA
+  'a2m3',  // Electiva (1ra en orden del plan)
+  'a3m10', // Electiva (2da en orden del plan)
+];
+const INMUTABLES = new Set(MATERIAS_INMUTABLES);
+
+let estados = {};
+function estadosPorDefecto(){
+  const e = {};
+  MATERIAS.forEach(m => e[m.id] = INMUTABLES.has(m.id) ? 'aprobada' : 'pendiente');
+  return e;
+}
+estados = estadosPorDefecto();
+
+const dependientesDe = {};
+MATERIAS.forEach(m => dependientesDe[m.id] = []);
+MATERIAS.forEach(m => m.correlativas.forEach(cId => {
+  if (dependientesDe[cId]) dependientesDe[cId].push(m.id);
+}));
+
+function estaDesbloqueada(materia){
+  return materia.correlativas.every(id => estados[id] === 'aprobada');
+}
+function siguienteEstado(actual){
+  if (actual === 'pendiente') return 'cursando';
+  if (actual === 'cursando') return 'aprobada';
+  return 'pendiente';
+}
+
+async function cargarProgreso(){
+  const res = await window.storage.get(STORAGE_KEY, false);
+  if (res && res.value) {
+    const guardado = JSON.parse(res.value);
+    Object.keys(guardado).forEach(id => { if (byId[id]) estados[id] = guardado[id]; });
+  }
+  // Las inmutables se fuerzan siempre a aprobada, sin importar qué haya
+  // quedado guardado (por ejemplo, si venís de una versión anterior).
+  INMUTABLES.forEach(id => estados[id] = 'aprobada');
+}
+async function guardarProgreso(){
+  try {
+    if (typeof window.storage === 'undefined') return;
+    await window.storage.set(STORAGE_KEY, JSON.stringify(estados), false);
+  } catch (e) {
+    console.warn('No se pudo guardar el progreso', e);
+  }
+}
+
+const mapInner = document.getElementById('map-inner');
+const svg = document.getElementById('lines');
+const wrapper = document.getElementById('map-wrapper');
+const inglesRow = document.getElementById('ingles-row');
+const inglesSvg = document.getElementById('ingles-lines');
+const inglesWrapper = document.getElementById('ingles-wrapper');
+const tfgSlot = document.getElementById('tfg-slot');
+
+function crearTarjetaMateria(materia){
+  const card = document.createElement('div');
+  card.className = 'materia';
+  if (materia.id === TFG_ID) card.classList.add('materia-tfg');
+  if (INMUTABLES.has(materia.id)) card.classList.add('materia-inmutable');
+  card.dataset.id = materia.id;
+  card.dataset.estado = estados[materia.id];
+
+  let extra = '';
+  if (INMUTABLES.has(materia.id)) extra += `<span class="pill pill-equivalencia">Por equivalencia</span>`;
+  if (materia.id === TFG_ID) extra += `<span class="pill pill-autorizacion">Requiere autorización</span>`;
+
+  card.innerHTML = `
+    <span class="tag">${materia.cuatrimestre}ºC</span>
+    <div class="nombre">${materia.nombre}</div>
+    <span class="estado-dot"></span>
+    ${extra}
+  `;
+  card.addEventListener('click', () => onClickMateria(materia.id));
+  card.addEventListener('mouseenter', () => onHoverMateria(materia.id, true));
+  card.addEventListener('mouseleave', () => onHoverMateria(materia.id, false));
+  return card;
+}
+
+function construirColumnas(){
+  mapInner.innerHTML = '';
+  const materiasPlan = MATERIAS.filter(m => m.anio !== ANIO_INGLES && m.id !== TFG_ID);
+  const anios = [...new Set(materiasPlan.map(m => m.anio))].sort((a,b) => a-b);
+
+  anios.forEach(anio => {
+    const bloque = document.createElement('div');
+    bloque.className = 'anio-bloque';
+
+    const header = document.createElement('div');
+    header.className = 'anio-header';
+    header.textContent = `Año ${anio}`;
+    bloque.appendChild(header);
+
+    const row = document.createElement('div');
+    row.className = 'cuatris-row';
+
+    [1, 2].forEach(cuatri => {
+      const col = document.createElement('div');
+      col.className = 'cuatri-col';
+
+      const label = document.createElement('div');
+      label.className = 'cuatri-label';
+      label.textContent = `${cuatri}º cuatrimestre`;
+      col.appendChild(label);
+
+      materiasPlan.filter(m => m.anio === anio && m.cuatrimestre === cuatri)
+        .forEach(materia => col.appendChild(crearTarjetaMateria(materia)));
+
+      row.appendChild(col);
+    });
+
+    bloque.appendChild(row);
+    mapInner.appendChild(bloque);
+  });
+}
+
+function construirTFG(){
+  tfgSlot.innerHTML = '';
+  tfgSlot.appendChild(crearTarjetaMateria(byId[TFG_ID]));
+}
+
+function construirIngles(){
+  inglesRow.innerHTML = '';
+  MATERIAS.filter(m => m.anio === ANIO_INGLES)
+    .sort((a,b) => (a.cuatrimestre - b.cuatrimestre) || a.id.localeCompare(b.id))
+    .forEach(m => inglesRow.appendChild(crearTarjetaMateria(m)));
+}
+
+function actualizarEstadosVisuales(){
+  document.querySelectorAll('.materia').forEach(card => {
+    const materia = byId[card.dataset.id];
+    const desbloqueada = estaDesbloqueada(materia);
+    card.dataset.estado = estados[materia.id];
+    card.classList.toggle('bloqueada', !desbloqueada && estados[materia.id] === 'pendiente');
+    if (!desbloqueada) {
+      const faltan = materia.correlativas
+        .filter(id => estados[id] !== 'aprobada')
+        .map(id => byId[id].nombre)
+        .join(', ');
+      card.title = `Necesitás aprobar: ${faltan}`;
+    } else if (INMUTABLES.has(materia.id)) {
+      card.title = 'Aprobada por equivalencia — no se puede modificar';
+    } else {
+      card.title = '';
+    }
+  });
+
+  const total = MATERIAS.length;
+  const aprobadas = Object.values(estados).filter(e => e === 'aprobada').length;
+  const porcentaje = total ? (aprobadas / total * 100) : 0;
+  document.getElementById('progress-label').textContent = `${aprobadas} / ${total} aprobadas`;
+  document.getElementById('progress-sub').textContent =
+    `${porcentaje.toFixed(1)}% completado · ${(100 - porcentaje).toFixed(1)}% restante`;
+  document.getElementById('progress-fill').style.width = `${porcentaje.toFixed(1)}%`;
+}
+
+function onClickMateria(id){
+  if (INMUTABLES.has(id)) {
+    const card = document.querySelector(`.materia[data-id="${id}"]`);
+    card.animate([{opacity:1},{opacity:.5},{opacity:1}], {duration:260});
+    return;
+  }
+  const materia = byId[id];
+  if (!estaDesbloqueada(materia) && estados[id] === 'pendiente') {
+    const card = document.querySelector(`.materia[data-id="${id}"]`);
+    card.animate(
+      [{ transform:'translateX(0)' }, { transform:'translateX(-4px)' }, { transform:'translateX(4px)' }, { transform:'translateX(0)' }],
+      { duration:220 }
+    );
+    return;
+  }
+  estados[id] = siguienteEstado(estados[id]);
+  actualizarEstadosVisuales();
+  redibujarTodasLasLineas();
+  guardarProgreso();
+}
+
+function onHoverMateria(id, activo){
+  const requeridas = new Set(byId[id].correlativas);
+  const desbloqueadas = new Set(dependientesDe[id]);
+  const relacionados = new Set([id, ...requeridas, ...desbloqueadas]);
+
+  document.querySelectorAll('.materia').forEach(card => {
+    card.classList.remove('resaltada', 'resaltada-requisito', 'resaltada-desbloquea', 'atenuada');
+    if (!activo) return;
+    const cid = card.dataset.id;
+    if (cid === id) card.classList.add('resaltada');
+    else if (requeridas.has(cid)) card.classList.add('resaltada-requisito');
+    else if (desbloqueadas.has(cid)) card.classList.add('resaltada-desbloquea');
+    else card.classList.add('atenuada');
+  });
+
+  redibujarTodasLasLineas(activo ? { id, requeridas, desbloqueadas } : null);
+}
+
+function crearDefsFlechas(svgEl){
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  const flechas = [
+    { id: svgEl.id + '-arrow-idle', color:'var(--line-idle)' },
+    { id: svgEl.id + '-arrow-cyan', color:'var(--cyan)' },
+    { id: svgEl.id + '-arrow-magenta', color:'var(--magenta)' },
+  ];
+  flechas.forEach(({id, color}) => {
+    const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+    marker.setAttribute('id', id);
+    marker.setAttribute('viewBox', '0 0 10 10');
+    marker.setAttribute('refX', '8.5');
+    marker.setAttribute('refY', '5');
+    marker.setAttribute('markerWidth', '6');
+    marker.setAttribute('markerHeight', '6');
+    marker.setAttribute('orient', 'auto-start-reverse');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M0,0 L10,5 L0,10 z');
+    path.setAttribute('fill', color);
+    marker.appendChild(path);
+    defs.appendChild(marker);
+  });
+  svgEl.appendChild(defs);
+  return svgEl.id + '-';
+}
+
+// Coordenadas de una tarjeta relativas al mismo origen que usa su SVG
+// (el borde superior-izquierdo del wrapper correspondiente), sumando el
+// scroll actual para que el trazado sea correcto sin importar el scroll.
+function puntoDeAnclaje(card, lado, wrapperEl){
+  const rect = card.getBoundingClientRect();
+  const wrapRect = wrapperEl.getBoundingClientRect();
+  const x = (lado === 'derecha' ? rect.right : rect.left) - wrapRect.left + wrapperEl.scrollLeft;
+  const y = (rect.top + rect.height / 2) - wrapRect.top + wrapperEl.scrollTop;
+  return { x, y };
+}
+
+function dibujarLineasEnRegion(svgEl, wrapperEl, materiasRegion, hoverInfo){
+  svgEl.setAttribute('width', wrapperEl.scrollWidth);
+  svgEl.setAttribute('height', wrapperEl.scrollHeight);
+  svgEl.innerHTML = '';
+  const prefijo = crearDefsFlechas(svgEl);
+
+  materiasRegion.forEach(materia => {
+    materia.correlativas.forEach(prereqId => {
+      const srcCard = wrapperEl.querySelector(`.materia[data-id="${prereqId}"]`);
+      const tgtCard = wrapperEl.querySelector(`.materia[data-id="${materia.id}"]`);
+      if (!srcCard || !tgtCard) return;
+
+      const src = puntoDeAnclaje(srcCard, 'derecha', wrapperEl);
+      const tgt = puntoDeAnclaje(tgtCard, 'izquierda', wrapperEl);
+      const midx = src.x + (tgt.x - src.x) / 2;
+
+      const esRequisitoHover = hoverInfo && materia.id === hoverInfo.id && hoverInfo.requeridas.has(prereqId);
+      const esDesbloqueaHover = hoverInfo && prereqId === hoverInfo.id && hoverInfo.desbloqueadas.has(materia.id);
+      const aprobadaFuente = estados[prereqId] === 'aprobada';
+
+      let color = 'var(--line-idle)';
+      let width = 1.4;
+      let opacity = hoverInfo ? 0.06 : (aprobadaFuente ? 0.6 : 0.32);
+      let marker = `url(#${prefijo}arrow-idle)`;
+
+      if (aprobadaFuente && !hoverInfo) { color = 'var(--cyan)'; marker = `url(#${prefijo}arrow-cyan)`; }
+      if (esRequisitoHover) { color = 'var(--cyan)'; width = 2.2; opacity = 1; marker = `url(#${prefijo}arrow-cyan)`; }
+      if (esDesbloqueaHover) { color = 'var(--magenta)'; width = 2.2; opacity = 1; marker = `url(#${prefijo}arrow-magenta)`; }
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${src.x} ${src.y} H ${midx} V ${tgt.y} H ${tgt.x}`);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', width);
+      path.setAttribute('stroke-opacity', opacity);
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('marker-end', marker);
+      svgEl.appendChild(path);
+    });
+  });
+}
+
+function redibujarTodasLasLineas(hoverInfo){
+  const materiasPrincipales = MATERIAS.filter(m => m.anio !== ANIO_INGLES && m.id !== TFG_ID);
+  const materiasIngles = MATERIAS.filter(m => m.anio === ANIO_INGLES);
+  dibujarLineasEnRegion(svg, wrapper, materiasPrincipales, hoverInfo);
+  dibujarLineasEnRegion(inglesSvg, inglesWrapper, materiasIngles, hoverInfo);
+}
+
+// --- Reiniciar progreso: confirmación propia (window.confirm no funciona
+//     dentro del iframe donde corre este artifact) ---
+let resetPendiente = false;
+let resetTimeout = null;
+const btnReset = document.getElementById('reset');
+
+btnReset.addEventListener('click', async () => {
+  if (!resetPendiente) {
+    resetPendiente = true;
+    btnReset.textContent = '¿Confirmar reinicio?';
+    btnReset.classList.add('confirmando');
+    resetTimeout = setTimeout(() => cancelarReset(), 3000);
+    return;
+  }
+  clearTimeout(resetTimeout);
+  cancelarReset();
+  estados = estadosPorDefecto(); // las inmutables vuelven a "aprobada", el resto a "pendiente"
+  actualizarEstadosVisuales();
+  redibujarTodasLasLineas();
+  await guardarProgreso();
+});
+
+function cancelarReset(){
+  resetPendiente = false;
+  btnReset.textContent = 'Reiniciar progreso';
+  btnReset.classList.remove('confirmando');
+}
+
+window.addEventListener('resize', () => redibujarTodasLasLineas());
+new ResizeObserver(() => redibujarTodasLasLineas()).observe(mapInner);
+new ResizeObserver(() => redibujarTodasLasLineas()).observe(inglesRow);
+
+// 1) Dibujamos todo YA, con el estado por defecto (inmutables en aprobada,
+//    el resto en pendiente), para que la página nunca quede en blanco
+//    esperando al storage.
+construirColumnas();
+construirTFG();
+construirIngles();
+actualizarEstadosVisuales();
+requestAnimationFrame(() => redibujarTodasLasLineas());
+
+// 2) Recién después intentamos traer el progreso guardado, sin bloquear
+//    el render inicial y con límite de tiempo por si no responde.
+(async function cargarProgresoEnSegundoPlano(){
+  if (typeof window.storage === 'undefined') return;
+  try {
+    await Promise.race([
+      cargarProgreso(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
+    ]);
+    actualizarEstadosVisuales();
+    redibujarTodasLasLineas();
+  } catch (e) {
+    // sin progreso guardado disponible todavía: seguimos con el default
+  }
+})();
+</script>
+</body>
+</html>
