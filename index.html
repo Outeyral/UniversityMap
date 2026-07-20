@@ -446,20 +446,23 @@ function siguienteEstado(actual){
   return 'pendiente';
 }
 
-async function cargarProgreso(){
-  const res = await window.storage.get(STORAGE_KEY, false);
-  if (res && res.value) {
-    const guardado = JSON.parse(res.value);
-    Object.keys(guardado).forEach(id => { if (byId[id]) estados[id] = guardado[id]; });
+function cargarProgreso(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const guardado = JSON.parse(raw);
+      Object.keys(guardado).forEach(id => { if (byId[id]) estados[id] = guardado[id]; });
+    }
+  } catch (e) {
+    console.warn('No se pudo cargar el progreso guardado', e);
   }
   // Las inmutables se fuerzan siempre a aprobada, sin importar qué haya
   // quedado guardado (por ejemplo, si venís de una versión anterior).
   INMUTABLES.forEach(id => estados[id] = 'aprobada');
 }
-async function guardarProgreso(){
+function guardarProgreso(){
   try {
-    if (typeof window.storage === 'undefined') return;
-    await window.storage.set(STORAGE_KEY, JSON.stringify(estados), false);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(estados));
   } catch (e) {
     console.warn('No se pudo guardar el progreso', e);
   }
@@ -705,7 +708,7 @@ let resetPendiente = false;
 let resetTimeout = null;
 const btnReset = document.getElementById('reset');
 
-btnReset.addEventListener('click', async () => {
+btnReset.addEventListener('click', () => {
   if (!resetPendiente) {
     resetPendiente = true;
     btnReset.textContent = '¿Confirmar reinicio?';
@@ -718,7 +721,7 @@ btnReset.addEventListener('click', async () => {
   estados = estadosPorDefecto(); // las inmutables vuelven a "aprobada", el resto a "pendiente"
   actualizarEstadosVisuales();
   redibujarTodasLasLineas();
-  await guardarProgreso();
+  guardarProgreso();
 });
 
 function cancelarReset(){
@@ -731,30 +734,16 @@ window.addEventListener('resize', () => redibujarTodasLasLineas());
 new ResizeObserver(() => redibujarTodasLasLineas()).observe(mapInner);
 new ResizeObserver(() => redibujarTodasLasLineas()).observe(inglesRow);
 
-// 1) Dibujamos todo YA, con el estado por defecto (inmutables en aprobada,
-//    el resto en pendiente), para que la página nunca quede en blanco
-//    esperando al storage.
+// 1) Traemos el progreso guardado en este navegador (si existe) ANTES de
+//    dibujar, así no hay parpadeo entre el estado por defecto y el guardado.
+cargarProgreso();
+
+// 2) Dibujamos todo con el estado ya cargado.
 construirColumnas();
 construirTFG();
 construirIngles();
 actualizarEstadosVisuales();
 requestAnimationFrame(() => redibujarTodasLasLineas());
-
-// 2) Recién después intentamos traer el progreso guardado, sin bloquear
-//    el render inicial y con límite de tiempo por si no responde.
-(async function cargarProgresoEnSegundoPlano(){
-  if (typeof window.storage === 'undefined') return;
-  try {
-    await Promise.race([
-      cargarProgreso(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
-    ]);
-    actualizarEstadosVisuales();
-    redibujarTodasLasLineas();
-  } catch (e) {
-    // sin progreso guardado disponible todavía: seguimos con el default
-  }
-})();
 </script>
 </body>
 </html>
